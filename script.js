@@ -4,6 +4,8 @@ const currentYear = document.querySelector("#current-year");
 const scrollProgress = document.querySelector(".scroll-progress");
 const heroArt = document.querySelector(".hero-art");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const contactEmail = "saliainza@gmail.com";
+const whatsappNumber = "2250556352079";
 
 if (currentYear) {
     currentYear.textContent = new Date().getFullYear();
@@ -36,6 +38,96 @@ if (menuToggle && navigation) {
         }
     });
 }
+
+document.querySelectorAll(".message-form").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        const formKind = form.dataset.messageKind;
+        const channel = event.submitter instanceof HTMLButtonElement ? event.submitter.value : "email";
+        const name = String(formData.get("name") || "").trim();
+        const message = String(formData.get("message") || "").trim();
+        const status = form.querySelector(".form-status");
+
+        if (!(status instanceof HTMLElement)) {
+            console.error("Le formulaire doit contenir un élément de statut.");
+            return;
+        }
+
+        if (!["contact", "review"].includes(formKind)) {
+            status.textContent = "Ce formulaire ne peut pas préparer le message.";
+            return;
+        }
+
+        let subject;
+        let body;
+
+        if (formKind === "review") {
+            const service = String(formData.get("service") || "");
+            const rating = String(formData.get("rating") || "");
+            const canPublish = formData.has("publishConsent");
+
+            subject = "Avis client — Quick Work Agency";
+            body = [
+                "Bonjour Salia,",
+                "",
+                "Je souhaite partager mon avis sur Quick Work Agency.",
+                `Nom : ${name || "Anonyme"}`,
+                `Service : ${service}`,
+                `Note : ${rating}`,
+                "",
+                "Mon avis :",
+                message,
+                "",
+                `Autorisation de publication : ${canPublish ? "Oui" : "Non, avis privé"}`,
+            ].join("\n");
+        } else {
+            const email = String(formData.get("email") || "").trim();
+
+            subject = "Demande de contact — Quick Work Agency";
+            body = [
+                "Bonjour Salia,",
+                "",
+                `Nom : ${name}`,
+                ...(email ? [`Adresse e-mail : ${email}`] : []),
+                "",
+                message,
+            ].join("\n");
+        }
+
+        let destination;
+
+        if (channel === "whatsapp") {
+            destination = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(body)}`;
+        } else if (channel === "email") {
+            const params = new URLSearchParams({
+                view: "cm",
+                fs: "1",
+                to: contactEmail,
+                su: subject,
+                body,
+            });
+            destination = `https://mail.google.com/mail/?${params.toString()}`;
+        } else {
+            status.textContent = "Le canal d’envoi sélectionné n’est pas reconnu.";
+            return;
+        }
+
+        const fallbackLink = document.createElement("a");
+        fallbackLink.href = destination;
+        fallbackLink.target = "_blank";
+        fallbackLink.rel = "noopener noreferrer";
+        fallbackLink.textContent = channel === "whatsapp" ? "Ouvrir WhatsApp" : "Ouvrir Gmail";
+        status.replaceChildren(
+            document.createTextNode("Si l’application ne s’ouvre pas, "),
+            fallbackLink,
+            document.createTextNode(". Relisez votre message puis confirmez son envoi.")
+        );
+
+        window.open(destination, "_blank", "noopener,noreferrer");
+    });
+});
 
 if (scrollProgress) {
     let updateQueued = false;
